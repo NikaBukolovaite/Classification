@@ -32,9 +32,10 @@ def results_table(cv_results):
         "subalansuotas_tikslumas_vid": balanced.mean(axis=1),
         "subalansuotas_tikslumas_SD": balanced.std(axis=1, ddof=1),
     })
+    table["makro_F1_vid_minus_SD"] = table["makro_F1_vid"] - table["makro_F1_SD"]
     for i in range(N_FOLDS):
         table[f"makro_F1_dalis_{i}"] = f1[:, i]
-    table["rangas"] = table["makro_F1_vid"].rank(ascending=False, method="min").astype(int)
+    table["rangas"] = table["makro_F1_vid_minus_SD"].rank(ascending=False, method="min").astype(int)
     return table
 
 
@@ -47,7 +48,8 @@ def find(table, normavimas, k, svoriai, p):
 
 def describe(row):
     return (f"{row['normavimas']}, k = {row['k']}, {row['svoriai']}, p = {row['p']} -> "
-            f"{lt(row['makro_F1_vid'])} ± {lt(row['makro_F1_SD'])}")
+            f"{lt(row['makro_F1_vid'])} ± {lt(row['makro_F1_SD'])} "
+            f"(vid. − SD = {lt(row['makro_F1_vid'] - row['makro_F1_SD'])})")
 
 
 def save(table, name):
@@ -61,7 +63,9 @@ def beyond_grid(chosen, X, y, folds):
         pipeline = make_pipeline(chosen["normavimas"], k, chosen["svoriai"], int(chosen["p"]))
         scores = cross_val_score(pipeline, X, y, cv=folds, scoring=PRIMARY_METRIC, n_jobs=-1)
         rows.append({"k": k, "makro_F1_vid": scores.mean(), "makro_F1_SD": scores.std(ddof=1)})
-    return pd.DataFrame(rows)
+    beyond = pd.DataFrame(rows)
+    beyond["makro_F1_vid_minus_SD"] = beyond["makro_F1_vid"] - beyond["makro_F1_SD"]
+    return beyond
 
 
 def plot_k(table, chosen, path):
@@ -113,17 +117,20 @@ def main():
 
     table = results_table(search.cv_results_)
     chosen = table.iloc[search.best_index_]
+    best_mean = table.loc[table["makro_F1_vid"].idxmax()]
     default = find(table, **DEFAULT)
 
     comparison = pd.DataFrame([
         {"nustatymai": "numatytieji", **default.to_dict()},
-        {"nustatymai": "parinkti (didžiausias CV vidurkis)", **chosen.to_dict()},
+        {"nustatymai": "didžiausias CV vidurkis", **best_mean.to_dict()},
+        {"nustatymai": "parinkti (didžiausias vidurkis − SD)", **chosen.to_dict()},
     ])
-    by_scaler = (table.loc[table.groupby("normavimas")["makro_F1_vid"].idxmax()]
-                 .sort_values("makro_F1_vid", ascending=False))
+    by_scaler = (table.loc[table.groupby("normavimas")["makro_F1_vid_minus_SD"].idxmax()]
+                 .sort_values("makro_F1_vid_minus_SD", ascending=False))
     beyond = beyond_grid(chosen, X, y, folds)
 
-    save(table.sort_values("makro_F1_vid", ascending=False), "cv_visi_deriniai.csv")
+    save(table.sort_values("makro_F1_vid_minus_SD", ascending=False, kind="stable"),
+         "cv_visi_deriniai.csv")
     save(comparison, "cv_palyginimas.csv")
     save(by_scaler, "cv_normavimai.csv")
     save(beyond, "k_uz_tinklelio.csv")
@@ -131,15 +138,18 @@ def main():
     plot_k(table, chosen, FIGURES_DIR / "k_itaka.png")
 
     print("\nCV makro F1 (vidurkis ± SD):")
-    print(f"  numatytieji: {describe(default)}")
-    print(f"  parinkti:    {describe(chosen)}")
-    print("\n5 geriausi deriniai:")
-    top = table.sort_values("makro_F1_vid", ascending=False).head(5)
-    print(top[PARAMS + ["makro_F1_vid", "makro_F1_SD"]].round(4).to_string(index=False))
+    print(f"  numatytieji:             {describe(default)}")
+    print(f"  didžiausias CV vidurkis: {describe(best_mean)}")
+    print(f"  parinkti:                {describe(chosen)}")
+    columns = PARAMS + ["makro_F1_vid", "makro_F1_SD", "makro_F1_vid_minus_SD"]
+    print("\n5 geriausi deriniai pagal vid. − SD:")
+    top = table.sort_values("makro_F1_vid_minus_SD", ascending=False, kind="stable").head(5)
+    print(top[columns].round(4).to_string(index=False))
     print("\nGeriausias derinys kiekvienam normavimui:")
-    print(by_scaler[PARAMS + ["makro_F1_vid", "makro_F1_SD"]].round(4).to_string(index=False))
-    print(f"\nUž tinklelio ribų (k = {BEYOND_K[0]}–{BEYOND_K[-1]}) didžiausias vidurkis: "
-          f"{lt(beyond['makro_F1_vid'].max())} (parinkto {lt(chosen['makro_F1_vid'])})")
+    print(by_scaler[columns].round(4).to_string(index=False))
+    print(f"\nUž tinklelio ribų (k = {BEYOND_K[0]}–{BEYOND_K[-1]}) didžiausias vid. − SD: "
+          f"{lt(beyond['makro_F1_vid_minus_SD'].max())} "
+          f"(parinkto {lt(chosen['makro_F1_vid_minus_SD'])})")
 
     X_shuffled, y_shuffled, _ = shuffled_training()
     shuffled_search = grid_search(make_pipeline(), PARAM_GRID, X_shuffled, y_shuffled, folds)
