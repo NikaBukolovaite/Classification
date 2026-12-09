@@ -112,8 +112,14 @@ def make_preprocessor(scaler="atsparusis"):
     return ColumnTransformer([("skaitiniai", numeric, FEATURES)])
 
 
+def mean_minus_sd(cv_results):
+    # Atranka pagal makro F1 įvertinant kintamumą: didžiausias (vidurkis − SD)
+    scores = fold_scores(cv_results)
+    return int(np.argmax(scores.mean(axis=1) - scores.std(axis=1, ddof=1)))
+
+
 def grid_search(pipeline, param_grid, X, y, folds):
-    search = GridSearchCV(pipeline, param_grid, scoring=SCORING, refit=PRIMARY_METRIC,
+    search = GridSearchCV(pipeline, param_grid, scoring=SCORING, refit=mean_minus_sd,
                           cv=folds, n_jobs=-1)
     return search.fit(X, y)
 
