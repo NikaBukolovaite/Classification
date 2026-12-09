@@ -1,0 +1,4 @@
+﻿nustatymai,normavimas,n_estimators,max_depth,min_samples_leaf,max_features,class_weight,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,rangas
+numatytieji,be normavimo,100,neribotas,1,sqrt (2),nera,0.392,0.0132,0.4339,0.0055,0.3787,0.3767,0.4007,0.3986,
+didžiausias CV vidurkis,be normavimo,300,7,20,4,nera,0.5152,0.0548,0.5272,0.0439,0.4604,0.545,0.452,0.5486,3.0
+parinkti (didžiausias vidurkis − SD),be normavimo,300,7,20,5,nera,0.5152,0.0448,0.5238,0.0361,0.4704,0.5451,0.4637,0.5367,1.0
