@@ -8,7 +8,7 @@ from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler, RobustScaler, StandardScaler
 
-from config import (CLASS_COLUMN, EXPECTED_OBJECTS, EXPECTED_RR_ERRORS, FEATURES,
+from config import (CLASS_COLUMN, CLASSES, DROPPED_CLASSES, EXPECTED_OBJECTS, EXPECTED_RR_ERRORS, FEATURES,
                     INPUT_FILE, META_COLUMNS, N_FOLDS, PRIMARY_METRIC, RANDOM_STATE, ROOT,
                     RR_VID_ERROR_MS, SAME_PATIENT, SPLIT_FILE)
 
@@ -63,8 +63,12 @@ def patient_of(records):
 
 def load_data():
     data = pd.read_csv(INPUT_FILE)
+    data.insert(0, "id", range(len(data)))  # ID – eilutės numeris pradiniame faile
+
+    # Paliekamos tik N, A, V klasės (L ir R pašalinamos)
+    data = data[~data[CLASS_COLUMN].isin(DROPPED_CLASSES)]
+    assert set(data[CLASS_COLUMN]) == set(CLASSES), f"Klasės: {sorted(set(data[CLASS_COLUMN]))}"
     assert len(data) == EXPECTED_OBJECTS, f"Tikėtasi {EXPECTED_OBJECTS}, gauta {len(data)}"
-    data.insert(0, "id", range(len(data)))  # ID pagal eilutę
 
     is_error = data["RR_vid"] > RR_VID_ERROR_MS
     assert is_error.sum() == EXPECTED_RR_ERRORS, f"RR_vid klaidų: {is_error.sum()}"

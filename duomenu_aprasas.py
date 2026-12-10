@@ -3,8 +3,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
 
-from common import check_versions, load_split
-from config import CLASS_COLUMN, CLASSES, FEATURES, INPUT_FILE, RESULTS_DIR, RR_VID_ERROR_MS
+from common import check_versions, load_split, patient_of
+from config import (CLASS_COLUMN, CLASSES, DROPPED_CLASSES, FEATURES, INPUT_FILE, RESULTS_DIR,
+                    RR_VID_ERROR_MS)
 
 OUTPUT_DIR = RESULTS_DIR / "duomenys"
 
@@ -40,7 +41,7 @@ def missing_values(data):
 
 def sample_composition(data):
     rows = []
-    for sample in ["mokymo", "testavimo"]:
+    for sample in ["mokymo", "testavimo", "atmesta"]:
         part = data[data["imtis"] == sample]
         for c in CLASSES:
             in_class = part[part[CLASS_COLUMN] == c]
@@ -74,8 +75,17 @@ def main():
     v_patient = cramers_v(t_type[known], data.loc[train, "pacientas"][known])
     v_class = cramers_v(t_type[known], data.loc[train, CLASS_COLUMN][known])
 
+    # Pašalintos L ir R klasės: kiek dūžių ir kurie pacientai dingo visiškai
+    full = pd.read_csv(INPUT_FILE)
+    full_patients = set(patient_of(full["irasas"]))
+    removed = full[CLASS_COLUMN].isin(DROPPED_CLASSES)
+    lost_patients = sorted(full_patients - set(data["pacientas"]))
+
     train_a = data[train & (data[CLASS_COLUMN] == "A")]
     facts = pd.DataFrame([
+        ("pasalinta L ir R klasiu duziu", int(removed.sum())),
+        ("pacientai, kuriu neliko (turejo tik L/R)", ", ".join(lost_patients)),
+        ("atmesta testo paciento pertekliniu duziu", int((data["imtis"] == "atmesta").sum())),
         ("dublikatai (irasas + R)", int(raw.duplicated(["irasas", "R"]).sum())),
         ("duziu su bent viena trukstama reiksme", int(any_missing.sum())),
         ("QTc trukstama, nes nerasta T bangos pabaiga", int((data["QTc"].isna() & raw["T_off"].isna()).sum())),
