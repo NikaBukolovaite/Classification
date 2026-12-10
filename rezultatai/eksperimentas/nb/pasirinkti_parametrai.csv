@@ -1,0 +1,3 @@
+rinkinys,priors,var_smoothing
+dabartiniai,vienodos,0.01
+QRS_sant,vienodos,0.01

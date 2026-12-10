@@ -1,0 +1,3 @@
+﻿rinkinys,pozymiai,priors,var_smoothing,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,makro_F1_dalis_3,makro_F1_dalis_4,sumaisyti_makro_F1_vid,sumaisyti_makro_F1_SD,parinktas_pagal_CV
+dabartiniai,"RR_sant_vid, RR_pre, RR_sant_post, QRS, QTc",vienodos,0.01,0.6169,0.0915,0.6465,0.0632,0.5254,0.5058,0.6218,0.5739,0.7554,0.6277,0.3086,0.0183,False
+QRS_sant,"RR_sant_vid, RR_pre, RR_sant_post, QRS_sant, QTc",vienodos,0.01,0.65,0.0921,0.6712,0.0899,0.558,0.5798,0.6319,0.5751,0.8013,0.6621,0.3091,0.0265,True
