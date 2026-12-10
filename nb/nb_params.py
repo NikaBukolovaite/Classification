@@ -19,7 +19,6 @@ TRAIN_COLOR = "#8c8c8c"
 
 
 def score_columns(f1, balanced):
-    """f1 ir balanced: masyvai (derinių sk. × N_FOLDS)."""
     columns = {
         "makro_F1_vid": f1.mean(axis=1),
         "makro_F1_SD": f1.std(axis=1, ddof=1),
@@ -33,7 +32,6 @@ def score_columns(f1, balanced):
 
 
 def results_table(cv_results):
-    """Viena eilutė kiekvienam deriniui, tokia pačia tvarka kaip cv_results_."""
     params = cv_results["params"]
     table = pd.DataFrame({
         "normavimas": SCALER,
@@ -47,7 +45,6 @@ def results_table(cv_results):
 
 
 def cv_row(pipeline, X, y, folds, train_scores=False):
-    """Viena grandinė su tomis pačiomis CV dalimis kaip paieškoje."""
     result = cross_validate(pipeline, X, y, cv=folds, scoring=SCORING, n_jobs=-1,
                             return_train_score=train_scores)
     row = {name: values[0] for name, values in score_columns(
@@ -67,7 +64,6 @@ def describe(row):
 
 
 def save(table, name):
-    # var_smoothing neapvalinamas (reikšmės iki 1e-12)
     rounded = table.copy()
     for column in rounded.columns:
         if column != "var_smoothing" and pd.api.types.is_float_dtype(rounded[column]):
@@ -81,8 +77,6 @@ def default_row(X, y, folds):
 
 
 def scaler_check(chosen, X, y, folds):
-    """Parinktas derinys su kiekvienu normavimu. Normuotiems požymiams rezultatai sutampa;
-    be normavimo var_smoothing skaičiuojamas nuo QTc dispersijos (ms²) ir išpučia RR santykių σ."""
     rows = [{"normavimas": name, **cv_row(make_pipeline(name, chosen["priors"],
                                                         chosen["var_smoothing"]), X, y, folds)}
             for name in SCALERS]
@@ -90,9 +84,6 @@ def scaler_check(chosen, X, y, folds):
 
 
 def smoothing_curve(chosen, X, y, folds):
-    """Parinktos apriorinės tikimybės, keičiamas tik var_smoothing – ir už paieškos ribų
-    (iki 1e3), kad matytųsi, kas nutinka, kai σ nebėra klasės standartinis nuokrypis.
-    Mokymo ir validavimo dalių makro F1 – persimokymo grafikui."""
     rows = []
     for value in CURVE_SMOOTHING:
         pipeline = make_pipeline(chosen["normavimas"], chosen["priors"], value)
@@ -102,17 +93,12 @@ def smoothing_curve(chosen, X, y, folds):
 
 
 def sigma_inflation(pipeline, X, y):
-    """Kiek procentų var_smoothing padidina σ, palyginti su klasės standartiniu nuokrypiu
-    (didžiausias per visas klases ir požymius; modelis mokomas visa mokymo imtimi).
-    Mažas skaičius reiškia, kad σ tebėra skaidrės 51 σ_Ci."""
     nb = pipeline.fit(X, y).named_steps["nb"]
     raw = nb.var_ - nb.epsilon_
     return float((np.sqrt(nb.var_ / raw).max() - 1) * 100)
 
 
 def class_correlations(train):
-    """Sąlyginio nepriklausomumo prielaida (skaidrės 50, 55): požymių koreliacija kiekvienoje
-    klasėje atskirai. Tik mokymo imtis; trūkstamos reikšmės praleidžiamos poromis."""
     rows = []
     for c in CLASSES:
         corr = train.loc[train[CLASS_COLUMN] == c, FEATURES].corr(method="pearson")
@@ -123,7 +109,6 @@ def class_correlations(train):
 
 
 def gaussian_fit(train):
-    """Gauso prielaida (skaidrė 51): kiekvienos klasės ir požymio vidurkis ir SD mokymo imtyje."""
     rows = []
     for c in CLASSES:
         part = train.loc[train[CLASS_COLUMN] == c, FEATURES]
@@ -162,7 +147,6 @@ def plot_smoothing(curve, chosen, path):
 
 
 def plot_gaussians(train, path):
-    """Kiekvieno požymio histograma pagal klases ir pritaikytas Gauso tankis (mokymo imtis)."""
     fig, axes = plt.subplots(1, len(FEATURES), figsize=(3.2 * len(FEATURES), 3.2))
     for ax, f in zip(axes, FEATURES):
         values = train[f].dropna()
@@ -228,7 +212,6 @@ def main():
         {"nustatymai": "parinkti (didžiausias vidurkis − SD)", **chosen.to_dict()},
     ])
     scalers = scaler_check(chosen, X, y, folds)
-    # Parinktas var_smoothing su abiem apriorinių tikimybių variantais
     priors = table[table["var_smoothing"] == chosen["var_smoothing"]]
     curve = smoothing_curve(chosen, X, y, folds)
     correlations = class_correlations(train)

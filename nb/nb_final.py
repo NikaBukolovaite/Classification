@@ -12,7 +12,6 @@ from evaluation import (class_metrics, confusion_table, lt, one_vs_rest_curves, 
 
 
 def misclassified(test, y_pred, proba, model_classes):
-    """Klaidingai klasifikuoti testo dūžiai su pradinėmis požymių reikšmėmis."""
     probabilities = pd.DataFrame(proba, columns=model_classes)
     table = test.copy()
     table["prognoze"] = y_pred
@@ -26,8 +25,6 @@ def misclassified(test, y_pred, proba, model_classes):
 
 
 def learned_parameters(model):
-    """Išmokti parametrai (skaidrės 49, 51): P(Ci) ir kiekvienos klasės bei požymio μ ir σ.
-    Vienetai – po normavimo (jei normavimas parinktas)."""
     nb = model.named_steps["nb"]
     rows = []
     for i, c in enumerate(nb.classes_):
@@ -38,14 +35,10 @@ def learned_parameters(model):
 
 
 def gauss(x, mu, sigma):
-    # g(x, μ, σ) = 1 / (√(2π)·σ) · exp(−(x − μ)² / (2σ²))   (skaidrė 51)
     return np.exp(-(x - mu) ** 2 / (2 * sigma ** 2)) / (np.sqrt(2 * np.pi) * sigma)
 
 
 def worked_example(model, row):
-    """Vieno dūžio klasifikavimas rankiniu būdu pagal skaidres 50–53:
-    P(X|Ci) = Π P(x_k|Ci), P(x_k|Ci) = g(x_k, μ_Ci, σ_Ci); klasė – didžiausia P(X|Ci)·P(Ci).
-    Rezultatas tikrinamas su modelio predict_proba."""
     nb = model.named_steps["nb"]
     x = model.named_steps["apdorojimas"].transform(row[FEATURES].to_frame().T)[0]
     rows = []
@@ -73,7 +66,6 @@ def main():
     X_train, y_train = xy(train)
     X_test, y_test = xy(test)
 
-    # Visa grandinė iš naujo mokoma visa mokymo imtimi (užduoties 3 ir 6 skaidrės)
     model = make_pipeline(**params).fit(X_train, y_train)
     y_pred = model.predict(X_test)
     proba = model.predict_proba(X_test)
@@ -86,7 +78,6 @@ def main():
     errors = misclassified(test, y_pred, proba, model_classes)
     parameters = learned_parameters(model)
 
-    # Pavyzdžiai pagal skaidrę 53: vienas teisingas ir vienas klaidingas (užtikrinčiausias) dūžis
     correct_ids = test.loc[y_test.to_numpy() == y_pred, "id"]
     examples = {"teisingas": test[test["id"] == correct_ids.min()].iloc[0]}
     if len(errors):
