@@ -1,0 +1,4 @@
+﻿nustatymai,normavimas,priors,var_smoothing,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,makro_F1_dalis_3,makro_F1_dalis_4,rangas
+numatytieji,be normavimo,empirines,1e-09,0.5994,0.1325,0.6508,0.0748,0.4669,0.4028,0.6187,0.5715,0.7703,0.6337,
+didžiausias CV vidurkis,standartinis,vienodos,0.01,0.6169,0.0915,0.6465,0.0632,0.5254,0.5058,0.6218,0.5739,0.7554,0.6277,1.0
+parinkti (didžiausias vidurkis − SD),standartinis,vienodos,0.01,0.6169,0.0915,0.6465,0.0632,0.5254,0.5058,0.6218,0.5739,0.7554,0.6277,1.0

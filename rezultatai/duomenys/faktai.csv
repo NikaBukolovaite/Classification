@@ -1,11 +1,14 @@
 ﻿faktas,reiksme
-dublikatai (irasas + R),0.0
-duziu su bent viena trukstama reiksme,165.0
-"QTc trukstama, nes nerasta T bangos pabaiga",156.0
-RR_vid klaidu (> 5000 ms),2.0
-PR trukstamu reiksmiu procentai,55.82
-P_amp trukstamu reiksmiu procentai,55.72
-T_tipas Kramerio V su pacientu (mokymo imtis),0.511
-T_tipas Kramerio V su klase (mokymo imtis),0.274
-mokymo imties A duziu is 232 iraso,535.0
-mokymo imties A duziu,826.0
+pasalinta L ir R klasiu duziu,2000
+"pacientai, kuriu neliko (turejo tik L/R)",111
+atmesta testo paciento pertekliniu duziu,7
+dublikatai (irasas + R),0
+duziu su bent viena trukstama reiksme,146
+"QTc trukstama, nes nerasta T bangos pabaiga",141
+RR_vid klaidu (> 5000 ms),1
+PR trukstamu reiksmiu procentai,60.699999999999996
+P_amp trukstamu reiksmiu procentai,60.56666666666667
+T_tipas Kramerio V su pacientu (mokymo imtis),0.5273149267697406
+T_tipas Kramerio V su klase (mokymo imtis),0.33823572687565523
+mokymo imties A duziu is 232 iraso,535
+mokymo imties A duziu,799
