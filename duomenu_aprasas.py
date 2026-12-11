@@ -33,6 +33,46 @@ def classes_and_patients(data):
     return pd.DataFrame(rows)
 
 
+def beats_by_patient(data):
+    """Kiekvienas pacientas: jo įrašai, imtis, CV dalis ir dūžių skaičius kiekvienoje klasėje.
+    Skaičiuojami visi 3000 dūžių (ir 7 atmesti testo pacientų pertekliniai dūžiai)."""
+    kept = data[data["imtis"] != "atmesta"]
+    sample = kept.groupby("pacientas")["imtis"].agg(lambda s: s.iloc[0])
+    assert (kept.groupby("pacientas")["imtis"].nunique() == 1).all(), "Pacientas abiejose imtyse"
+    fold = kept.groupby("pacientas")["cv_dalis"].agg(lambda s: s.iloc[0])
+    table = (pd.crosstab(data["pacientas"], data[CLASS_COLUMN]).reindex(columns=CLASSES, fill_value=0))
+    table.columns = [f"{c}_duziu" for c in CLASSES]
+    table.insert(0, "irasai", data.groupby("pacientas")["irasas"]
+                 .agg(lambda s: ", ".join(sorted(s.astype(str).unique()))))
+    table.insert(1, "imtis", sample)
+    table.insert(2, "cv_dalis", fold.astype("Int64").where(sample == "mokymo"))  # testui CV dalies nėra
+    table["viso_duziu"] = table[[f"{c}_duziu" for c in CLASSES]].sum(axis=1)
+    table["klasiu_sk"] = (table[[f"{c}_duziu" for c in CLASSES]] > 0).sum(axis=1)
+    table["klases"] = table[[f"{c}_duziu" for c in CLASSES]].gt(0).apply(
+        lambda row: "+".join(c for c in CLASSES if row[f"{c}_duziu"]), axis=1)
+    table = table.rename_axis("pacientas").reset_index()
+    return table.sort_values(["imtis", "viso_duziu"], ascending=[True, False]).reset_index(drop=True)
+
+
+def patient_class_combinations(by_patient):
+    """Kiek pacientų turi kiekvieną klasių derinį (pvz. tik N, N+A, N+A+V) ir kiek tai dūžių."""
+    rows = []
+    for (sample, combo), part in by_patient.groupby(["imtis", "klases"]):
+        rows.append({"imtis": sample, "klases": combo, "klasiu_sk": part["klasiu_sk"].iloc[0],
+                     "pacientu": len(part),
+                     **{f"{c}_duziu": int(part[f"{c}_duziu"].sum()) for c in CLASSES},
+                     "pacientai": ", ".join(part["pacientas"])})
+    for combo, part in by_patient.groupby("klases"):
+        rows.append({"imtis": "visa aibe", "klases": combo, "klasiu_sk": part["klasiu_sk"].iloc[0],
+                     "pacientu": len(part),
+                     **{f"{c}_duziu": int(part[f"{c}_duziu"].sum()) for c in CLASSES},
+                     "pacientai": ", ".join(part["pacientas"])})
+    order = {"mokymo": 0, "testavimo": 1, "visa aibe": 2}
+    table = pd.DataFrame(rows)
+    return (table.sort_values(["imtis", "klasiu_sk", "klases"], key=lambda col: col.map(order)
+                              if col.name == "imtis" else col).reset_index(drop=True))
+
+
 def missing_values(data):
     table = data[FEATURES].isna().sum().rename_axis("pozymis").reset_index(name="trukstamu")
     table["procentai"] = table["trukstamu"] / len(data) * 100
@@ -64,6 +104,9 @@ def main():
     missing_by_class = (any_missing.groupby(data[CLASS_COLUMN]).sum().reindex(CLASSES)
                         .rename_axis("klase").reset_index(name="duziu_su_trukstama"))
     composition = sample_composition(data)
+    by_patient = beats_by_patient(data)
+    combinations = patient_class_combinations(by_patient)
+    assert by_patient["viso_duziu"].sum() == len(data)
 
     # Klaidingas vidutinis RR intervalas: dūžis paliekamas, RR_sant_vid tampa trūkstama reikšme
     rr_errors = raw.loc[raw["RR_vid"] > RR_VID_ERROR_MS, ["irasas", CLASS_COLUMN, "RR_vid", "RR_sant_vid"]]
@@ -102,6 +145,8 @@ def main():
     save(missing, "trukstamos_reiksmes.csv")
     save(missing_by_class, "trukstamos_pagal_klases.csv")
     save(composition, "imciu_sudetis.csv")
+    save(by_patient, "pacientai_klases.csv")
+    save(combinations, "pacientu_klasiu_deriniai.csv")
     save(rr_errors.round(3), "rr_vid_klaidos.csv")
     save(facts.round(3), "faktai.csv")
 
@@ -115,6 +160,10 @@ def main():
     print(rr_errors.round(3).to_string(index=False))
     print("\nImčių sudėtis:")
     print(composition.to_string(index=False))
+    print("\nPacientai ir jų dūžiai pagal klases:")
+    print(by_patient.to_string(index=False))
+    print("\nPacientų klasių deriniai:")
+    print(combinations.drop(columns="pacientai").to_string(index=False))
     print("\nFaktai:")
     print(facts.round(3).to_string(index=False))
     print(f"\nIšsaugota: {OUTPUT_DIR}")
