@@ -1,4 +1,5 @@
 import sys
+import time
 
 from knn_common import FIGURES_DIR, OUTPUT_DIR, load_chosen, make_pipeline
 
@@ -7,7 +8,7 @@ import pandas as pd
 from common import train_test_data, xy
 from config import FEATURES
 from evaluation import (class_metrics, confusion_table, lt, one_vs_rest_curves,
-                        plot_confusion, plot_curves, summary_metrics)
+                        plot_confusion, plot_curves, save_test_predictions, summary_metrics)
 
 
 def misclassified(test, y_pred, proba, model_classes):
@@ -35,8 +36,12 @@ def main():
     X_train, y_train = xy(train)
     X_test, y_test = xy(test)
 
+    start = time.perf_counter()
     model = make_pipeline(**params).fit(X_train, y_train)
+    fit_seconds = time.perf_counter() - start
+    start = time.perf_counter()
     y_pred = model.predict(X_test)
+    predict_seconds = time.perf_counter() - start
     proba = model.predict_proba(X_test)
     model_classes = list(model.classes_)
 
@@ -46,6 +51,8 @@ def main():
     curves, aucs = one_vs_rest_curves(y_test, proba, model_classes)
     errors = misclassified(test, y_pred, proba, model_classes)
 
+    save_test_predictions(OUTPUT_DIR, test, y_pred, proba, model_classes, fit_seconds,
+                          predict_seconds)
     summary.round(4).to_csv(OUTPUT_DIR / "test_rodikliai.csv", index=False, lineterminator="\n")
     per_class.round(4).to_csv(OUTPUT_DIR / "test_klases.csv", index=False, lineterminator="\n")
     confusion.to_csv(OUTPUT_DIR / "klaidu_matrica.csv", encoding="utf-8-sig", lineterminator="\n")

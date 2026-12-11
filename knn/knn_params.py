@@ -10,7 +10,7 @@ from sklearn.model_selection import cross_val_score
 
 from common import (check_versions, fold_scores, grid_search, scaler_name, shuffled_training,
                     train_test_data, xy)
-from config import N_FOLDS, PRIMARY_METRIC
+from config import CLASSES, N_FOLDS, PRIMARY_METRIC
 from evaluation import REFERENCE, TEXT_SECONDARY, lt
 
 PARAMS = ["normavimas", "k", "svoriai", "p"]
@@ -70,7 +70,7 @@ def beyond_grid(chosen, X, y, folds):
 
 def plot_k(table, chosen, path):
     """CV makro F1 priklausomybė nuo k kiekvienam normavimui, kai svoriai ir atstumas
-    yra parinktieji. Parinktam normavimui rodoma ±SD juosta (SD tarp 3 CV dalių)."""
+    yra parinktieji. Parinktam normavimui rodoma ±SD juosta (SD tarp 5 CV dalių)."""
     same = table[(table["svoriai"] == chosen["svoriai"]) & (table["p"] == chosen["p"])]
     fig, ax = plt.subplots(figsize=(7.6, 4.2))
     others = iter(OTHER_COLORS)
@@ -161,7 +161,8 @@ def main():
          **shuffled.iloc[shuffled_search.best_index_].to_dict()},
     ])
     save(shuffled_rows, "sumaisyti_pozymiai.csv")
-    print("\nSu sumaišytomis požymių reikšmėmis (tikimasi apie 0,2 ar mažiau):")
+    chance = 1 / len(CLASSES)
+    print(f"\nSu sumaišytomis požymių reikšmėmis (tikimasi apie {lt(chance)} ar mažiau):")
     print(f"  parinktas derinys: {describe(shuffled_rows.iloc[0])}")
     print(f"  geriausias derinys: {describe(shuffled_rows.iloc[1])}")
     print(f"\nIšsaugota: {OUTPUT_DIR}")

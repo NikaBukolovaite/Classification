@@ -1,5 +1,5 @@
-﻿normavimas,k,svoriai,p,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,rangas
-min-max,61,uniform,2,0.4469,0.0083,0.4614,0.0149,0.4386,0.4487,0.4541,0.4379,1
-standartinis,67,distance,2,0.4303,0.0373,0.4502,0.0276,0.393,0.4233,0.397,0.4707,95
-atsparusis,5,uniform,1,0.3795,0.0091,0.4058,0.0297,0.3703,0.3755,0.3899,0.3729,271
-be normavimo,1,uniform,1,0.357,0.0045,0.3891,0.0129,0.3525,0.3525,0.3615,0.357,501
+﻿normavimas,k,svoriai,p,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,makro_F1_dalis_3,makro_F1_dalis_4,rangas
+min-max,27,uniform,2,0.6018,0.0363,0.6388,0.0595,0.5655,0.5581,0.6356,0.5889,0.643,0.5833,1
+standartinis,47,uniform,2,0.5836,0.0424,0.6253,0.0516,0.5412,0.5201,0.6239,0.5965,0.6144,0.563,43
+atsparusis,27,uniform,2,0.5889,0.0508,0.6316,0.0449,0.5381,0.506,0.6164,0.5898,0.6407,0.5916,53
+be normavimo,33,uniform,1,0.531,0.0632,0.5734,0.0297,0.4678,0.421,0.5614,0.5796,0.5543,0.5388,693
