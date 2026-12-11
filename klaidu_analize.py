@@ -1,15 +1,9 @@
-"""Grupės klaidų analizė (tik analizė, jokio modelių perrinkimo ar permokymo).
-
-Skaito rezultatai/<metodas>/test_prognozes.csv (rf, knn, nb) ir mokymo aibės požymius.
-Rezultatai: rezultatai/klaidos/*.csv ir rezultatai/klaidos/grafikai/klaidos_rr.png.
-Paleisti iš saugyklos šaknies: python klaidu_analize.py
-"""
 import matplotlib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import auc, average_precision_score, precision_recall_curve
 
-import evaluation  # nustato bendrą matplotlib stilių
+import evaluation 
 from common import load_split
 from config import CLASS_COLORS, CLASSES, FEATURES, INPUT_FILE, RESULTS_DIR
 from evaluation import COMMA_TICKS, lt
@@ -154,7 +148,6 @@ def example_beats(test, preds, typical, n_wrong):
 
 
 def add_rhythm_columns(examples):
-    """Prideda ritmą ir RR_vid iš pradinių duomenų (pagal id = eilutės numerį)."""
     raw = pd.read_csv(INPUT_FILE)
     raw.insert(0, "id", range(len(raw)))
     extra = raw.set_index("id").loc[examples["id"], ["ritmas", "RR_vid"]].reset_index(drop=True)
@@ -166,7 +159,6 @@ def add_rhythm_columns(examples):
 
 
 def rhythm_errors(train, test, preds):
-    """Testo dūžiai ir klaidos pagal klasę bei ritmą, o po jų mokymo dūžių skaičiai."""
     rows = []
     for cls in CLASSES:
         part = test[test["klase"] == cls]
@@ -183,7 +175,7 @@ def rhythm_errors(train, test, preds):
             rows.append({"imtis": "mokymo", "tikra_klase": cls, "ritmas": rhythm, "duziu_sk": int(n)})
     table = pd.DataFrame(rows)
     for col in table.columns[table.columns.str.startswith("klaidos_")].tolist() + ["is_ju_paciento_209"]:
-        table[col] = table[col].astype("Int64")  # tušti langeliai mokymo bloke, be float
+        table[col] = table[col].astype("Int64")  
     return table
 
 
