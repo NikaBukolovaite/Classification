@@ -1,0 +1,3 @@
+﻿klasifikatorius,parinkti_parametrai,CV_makro_F1_vid,CV_makro_F1_SD,CV_makro_F1_vid_minus_SD,CV_subalansuotas_tikslumas_vid,test_bendras_tikslumas,test_makro_F1,test_subalansuotas_tikslumas,test_ROC_AUC_vid,test_PR_AUC_vid,klaidu_sk,mokymo_laikas_s,prognozes_laikas_s,rangas_pagal_CV
+RF,normavimas = be normavimo; n_estimators = 300; max_depth = 6; min_samples_leaf = 20; max_features = 5; class_weight = balanced,0.6517,0.0522,0.5995,0.6723,0.7533,0.7415,0.7533,0.9442,0.8581,148,0.6118,0.0111,1
+NB,normavimas = standartinis; priors = vienodos; var_smoothing = 0.01,0.6169,0.0915,0.5254,0.6465,0.7083,0.6784,0.7083,0.8406,0.7593,175,0.0032,0.0012,2

@@ -71,6 +71,20 @@ def one_vs_rest_curves(y_true, proba, model_classes):
     return curves, pd.concat([table, mean_row], ignore_index=True)
 
 
+def save_test_predictions(output_dir, test, y_pred, proba, model_classes, fit_seconds,
+                          predict_seconds):
+    """Kiekvieno testo dūžio prognozė ir klasių tikimybės (grupės palyginimui, palyginimas.py).
+    Tikimybės saugomos nesuapvalintos, kad ROC ir PR plotai sutaptų su metodo rezultatais."""
+    model_classes = list(model_classes)
+    table = test[["id", "irasas", "pacientas", "klase"]].copy()
+    table["prognoze"] = y_pred
+    for c in CLASSES:
+        table[f"P_{c}"] = proba[:, model_classes.index(c)]
+    table.to_csv(output_dir / "test_prognozes.csv", index=False, lineterminator="\n")
+    pd.DataFrame([{"mokymo_laikas_s": fit_seconds, "prognozes_laikas_s": predict_seconds}]).round(4) \
+        .to_csv(output_dir / "test_laikas.csv", index=False, lineterminator="\n")
+
+
 def plot_curves(curves, auc_table, path):
     aucs = auc_table.set_index("klase")
     fig, (ax_roc, ax_pr) = plt.subplots(1, 2, figsize=(10, 5.4))
