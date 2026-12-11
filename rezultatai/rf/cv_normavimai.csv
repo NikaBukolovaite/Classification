@@ -1,5 +1,5 @@
-﻿normavimas,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2
-atsparusis,0.5152,0.0448,0.5238,0.0361,0.4704,0.5451,0.4637,0.5367
-standartinis,0.5152,0.0448,0.5238,0.0361,0.4704,0.5451,0.4637,0.5367
-min-max,0.5154,0.045,0.524,0.0362,0.4704,0.5451,0.4637,0.5375
-be normavimo,0.5152,0.0448,0.5238,0.0361,0.4704,0.5451,0.4637,0.5367
+﻿normavimas,makro_F1_vid,makro_F1_SD,subalansuotas_tikslumas_vid,subalansuotas_tikslumas_SD,makro_F1_vid_minus_SD,makro_F1_dalis_0,makro_F1_dalis_1,makro_F1_dalis_2,makro_F1_dalis_3,makro_F1_dalis_4
+atsparusis,0.6517,0.0522,0.6723,0.0729,0.5995,0.6738,0.7015,0.5953,0.6921,0.5957
+standartinis,0.6521,0.0527,0.6728,0.0732,0.5994,0.6738,0.7036,0.5953,0.6921,0.5957
+min-max,0.6521,0.0527,0.6728,0.0732,0.5994,0.6738,0.7036,0.5953,0.6921,0.5957
+be normavimo,0.6517,0.0522,0.6723,0.0729,0.5995,0.6738,0.7015,0.5953,0.6921,0.5957

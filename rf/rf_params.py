@@ -10,7 +10,7 @@ from sklearn.model_selection import cross_validate
 
 from common import (SCALERS, SCORING, check_versions, fold_scores, grid_search,
                     shuffled_training, train_test_data, xy)
-from config import N_FOLDS, PRIMARY_METRIC
+from config import CLASSES, N_FOLDS, PRIMARY_METRIC
 from evaluation import REFERENCE, TEXT_SECONDARY, lt
 
 PARAMS = ["normavimas", "n_estimators", "max_depth", "min_samples_leaf", "max_features",
@@ -229,7 +229,8 @@ def main():
          **shuffled.iloc[shuffled_search.best_index_].to_dict()},
     ])
     save(shuffled_rows, "sumaisyti_pozymiai.csv")
-    print("\nSu sumaišytomis požymių reikšmėmis (tikimasi apie 0,2 ar mažiau):")
+    # Atsitiktinio spėjimo lygis: makro F1 ≈ 1 / klasių skaičius
+    print(f"\nSu sumaišytomis požymių reikšmėmis (tikimasi apie {lt(1 / len(CLASSES), 2)} ar mažiau):")
     print(f"  parinktas derinys: {describe(shuffled_rows.iloc[0])}")
     print(f"  geriausias derinys: {describe(shuffled_rows.iloc[1])}")
     print(f"\nIšsaugota: {OUTPUT_DIR}")
