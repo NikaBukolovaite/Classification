@@ -89,10 +89,7 @@ def plot_k(table, chosen, path):
                 xytext=(-4, -4), textcoords="offset points", ha="right", va="top",
                 color=TEXT_SECONDARY, fontsize=9)
 
-    ax.set(xlabel="Kaimynų skaičius k", ylabel="CV makro F1 (vidurkis)",
-           title=f"Svoriai: {chosen['svoriai']}, p = {chosen['p']}")
-    ax.title.set_color(TEXT_SECONDARY)
-    ax.title.set_fontsize(9)
+    ax.set(xlabel="Kaimynų skaičius k", ylabel="CV makro F1 (vidurkis)")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: lt(v, 2)))
     ax.legend(title="Normavimas", fontsize=9, title_fontsize=9,
               loc="center left", bbox_to_anchor=(1.01, 0.5))
