@@ -1,4 +1,3 @@
-# Duomenų aprašas ataskaitai: klasės ir pacientai, trūkstamos reikšmės, klaidos, T_tipas, imčių sudėtis
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
@@ -34,8 +33,6 @@ def classes_and_patients(data):
 
 
 def beats_by_patient(data):
-    """Kiekvienas pacientas: jo įrašai, imtis, CV dalis ir dūžių skaičius kiekvienoje klasėje.
-    Skaičiuojami visi 3000 dūžių (ir 7 atmesti testo pacientų pertekliniai dūžiai)."""
     kept = data[data["imtis"] != "atmesta"]
     sample = kept.groupby("pacientas")["imtis"].agg(lambda s: s.iloc[0])
     assert (kept.groupby("pacientas")["imtis"].nunique() == 1).all(), "Pacientas abiejose imtyse"
@@ -45,7 +42,7 @@ def beats_by_patient(data):
     table.insert(0, "irasai", data.groupby("pacientas")["irasas"]
                  .agg(lambda s: ", ".join(sorted(s.astype(str).unique()))))
     table.insert(1, "imtis", sample)
-    table.insert(2, "cv_dalis", fold.astype("Int64").where(sample == "mokymo"))  # testui CV dalies nėra
+    table.insert(2, "cv_dalis", fold.astype("Int64").where(sample == "mokymo"))
     table["viso_duziu"] = table[[f"{c}_duziu" for c in CLASSES]].sum(axis=1)
     table["klasiu_sk"] = (table[[f"{c}_duziu" for c in CLASSES]] > 0).sum(axis=1)
     table["klases"] = table[[f"{c}_duziu" for c in CLASSES]].gt(0).apply(
@@ -55,7 +52,6 @@ def beats_by_patient(data):
 
 
 def patient_class_combinations(by_patient):
-    """Kiek pacientų turi kiekvieną klasių derinį (pvz. tik N, N+A, N+A+V) ir kiek tai dūžių."""
     rows = []
     for (sample, combo), part in by_patient.groupby(["imtis", "klases"]):
         rows.append({"imtis": sample, "klases": combo, "klasiu_sk": part["klasiu_sk"].iloc[0],
@@ -95,7 +91,6 @@ def main():
     check_versions()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     data = load_split()
-    # Stulpeliai, kurių modelis nenaudoja, imami iš pradinio failo (id yra eilutės numeris)
     raw = pd.read_csv(INPUT_FILE).loc[data["id"]].reset_index(drop=True)
 
     classes = classes_and_patients(data)
@@ -108,17 +103,14 @@ def main():
     combinations = patient_class_combinations(by_patient)
     assert by_patient["viso_duziu"].sum() == len(data)
 
-    # Klaidingas vidutinis RR intervalas: dūžis paliekamas, RR_sant_vid tampa trūkstama reikšme
     rr_errors = raw.loc[raw["RR_vid"] > RR_VID_ERROR_MS, ["irasas", CLASS_COLUMN, "RR_vid", "RR_sant_vid"]]
 
-    # T_tipas ryšys su pacientu ir su klase tik mokymo imtyje
     train = data["imtis"] == "mokymo"
     t_type = raw.loc[train, "T_tipas"]
     known = t_type.notna()
     v_patient = cramers_v(t_type[known], data.loc[train, "pacientas"][known])
     v_class = cramers_v(t_type[known], data.loc[train, CLASS_COLUMN][known])
 
-    # Pašalintos L ir R klasės: kiek dūžių ir kurie pacientai dingo visiškai
     full = pd.read_csv(INPUT_FILE)
     full_patients = set(patient_of(full["irasas"]))
     removed = full[CLASS_COLUMN].isin(DROPPED_CLASSES)
