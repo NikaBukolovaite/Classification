@@ -11,7 +11,7 @@ from sklearn.metrics import auc, average_precision_score, precision_recall_curve
 
 import evaluation  # nustato bendrą matplotlib stilių
 from common import load_split
-from config import CLASS_COLORS, CLASSES, FEATURES, RESULTS_DIR
+from config import CLASS_COLORS, CLASSES, FEATURES, INPUT_FILE, RESULTS_DIR
 from evaluation import COMMA_TICKS, lt
 
 import matplotlib.pyplot as plt
@@ -48,7 +48,7 @@ def errors_by_patient(test, preds):
         for (patient, cls), errors in grouped.sum().items():
             beats = int(grouped.size()[(patient, cls)])
             rows.append({"metodas": name, "pacientas": patient, "tikra_klase": cls,
-                         "duzirsiu_sk": beats, "klaidu_sk": int(errors),
+                         "duziu_sk": beats, "klaidu_sk": int(errors),
                          "klaidu_dalis": errors / beats})
     return pd.DataFrame(rows)
 
@@ -58,7 +58,7 @@ def agreement(test, preds):
     n_wrong = wrong.sum(axis=1)
     counts = n_wrong.value_counts().reindex([0, 1, 2, 3], fill_value=0)
     rows = [{"grupe": f"klaidingi {k} metoduose", "tikra_klase": "", "prognozuota": "",
-             "duzirsiu_sk": int(v)} for k, v in counts.items()]
+             "duziu_sk": int(v)} for k, v in counts.items()]
     all3 = n_wrong[n_wrong == 3].index
     pairs = {}
     for beat_id in all3:
@@ -68,7 +68,7 @@ def agreement(test, preds):
         pairs[(true, predicted)] = pairs.get((true, predicted), 0) + 1
     for (true, predicted), n in sorted(pairs.items(), key=lambda kv: (-kv[1], kv[0])):
         rows.append({"grupe": "klaidingi visuose 3", "tikra_klase": true,
-                     "prognozuota": predicted, "duzirsiu_sk": n})
+                     "prognozuota": predicted, "duziu_sk": n})
     return pd.DataFrame(rows), n_wrong, all3
 
 
@@ -95,7 +95,7 @@ def patient_profiles(train, test):
     ]
     rows = []
     for label, part in groups:
-        row = {"grupe": label, "duzirsiu_sk": len(part)}
+        row = {"grupe": label, "duziu_sk": len(part)}
         row.update({f: part[f].median() for f in FEATURES})
         rows.append(row)
     table = pd.DataFrame(rows)
@@ -153,6 +153,40 @@ def example_beats(test, preds, typical, n_wrong):
     return pd.DataFrame(rows)
 
 
+def add_rhythm_columns(examples):
+    """Prideda ritmą ir RR_vid iš pradinių duomenų (pagal id = eilutės numerį)."""
+    raw = pd.read_csv(INPUT_FILE)
+    raw.insert(0, "id", range(len(raw)))
+    extra = raw.set_index("id").loc[examples["id"], ["ritmas", "RR_vid"]].reset_index(drop=True)
+    out = examples.copy()
+    pos = out.columns.get_loc("tikra_klase") + 1
+    out.insert(pos, "ritmas", extra["ritmas"].to_numpy())
+    out.insert(pos + 1, "RR_vid", extra["RR_vid"].to_numpy())
+    return out
+
+
+def rhythm_errors(train, test, preds):
+    """Testo dūžiai ir klaidos pagal klasę bei ritmą, o po jų mokymo dūžių skaičiai."""
+    rows = []
+    for cls in CLASSES:
+        part = test[test["klase"] == cls]
+        for rhythm in sorted(part["ritmas"].dropna().unique()):
+            ids = part.index[part["ritmas"] == rhythm]
+            row = {"imtis": "testavimo", "tikra_klase": cls, "ritmas": rhythm, "duziu_sk": len(ids),
+                   "is_ju_paciento_209": int((test.loc[ids, "pacientas"] == "209").sum())}
+            for m, table in preds.items():
+                row[f"klaidos_{m}"] = int((table.loc[ids, "klase"] != table.loc[ids, "prognoze"]).sum())
+            rows.append(row)
+    for cls in CLASSES:
+        part = train[train["klase"] == cls]
+        for rhythm, n in part["ritmas"].value_counts().sort_index().items():
+            rows.append({"imtis": "mokymo", "tikra_klase": cls, "ritmas": rhythm, "duziu_sk": int(n)})
+    table = pd.DataFrame(rows)
+    for col in table.columns[table.columns.str.startswith("klaidos_")].tolist() + ["is_ju_paciento_209"]:
+        table[col] = table[col].astype("Int64")  # tušti langeliai mokymo bloke, be float
+    return table
+
+
 def pr_auc_table(test, preds):
     rows = []
     for m, table in preds.items():
@@ -206,7 +240,10 @@ def main():
     save(patient_profiles(train, test).round(4), "pacientas_209.csv")
 
     examples = example_beats(test, preds, typical, n_wrong)
-    save(examples.round(4), "klaidu_pavyzdziai.csv")
+    save(add_rhythm_columns(examples).round(4), "klaidu_pavyzdziai.csv")
+
+    rhythms = rhythm_errors(train, test, preds)
+    save(rhythms, "ritmai_klaidos.csv")
 
     pr = pr_auc_table(test, preds)
     save(pr.round(4), "pr_auc_palyginimas.csv")
