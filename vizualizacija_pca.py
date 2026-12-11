@@ -1,18 +1,3 @@
-"""Testavimo imties klaidų vizualizacija PCA projekcijoje (tik vizualizacija).
-
-Klasifikatoriai mokomi ir vertinami originalioje 5 požymių erdvėje. Čia testo dūžiai tik
-nupiešiami dviejose pagrindinėse komponentėse: užpildymas mediana, standartizavimas ir PCA
-išmokomi mokymo imtimi ir pritaikomi testui, todėl testas projekcijos nekeičia.
-Rodomos tik visų trijų metodų bendros klaidos; priskirta klasė -- dauguma iš trijų metodų
-(kiekvienai bendrai klaidai bent du metodai sutampa).
-Skaito rezultatai/<metodas>/test_prognozes.csv (rf, knn, nb).
-Rezultatai:
-  grafikai/pca_bendros_klaidos.png     -- vienas grafikas, klaidos pažymėtos, grupės užrašytos;
-  grafikai/pca_klaidos_pagal_klase.png -- trys skydeliai pagal tikrąją klasę,
-                                          klaidos spalvinamos priskirta klase;
-  pca_svoriai.csv, pca_koordinates.csv.
-Paleisti iš saugyklos šaknies: python vizualizacija_pca.py
-"""
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
@@ -21,7 +6,7 @@ from sklearn.manifold import trustworthiness
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-import evaluation  # nustato bendrą matplotlib stilių
+import evaluation  
 from common import train_test_data, xy
 from config import CLASS_COLORS, CLASSES, FEATURES, RANDOM_STATE, RESULTS_DIR
 from evaluation import TEXT, TEXT_SECONDARY, lt
@@ -33,7 +18,7 @@ OUT = RESULTS_DIR / "klaidos"
 FIG = OUT / "grafikai"
 BACKGROUND = "#d4d4d4"
 ERROR_COLOR = "#191919"
-MIN_LABELLED = 15  # užrašomos tik gausios klaidų grupės
+MIN_LABELLED = 15  
 CSV = dict(index=False, lineterminator="\n", encoding="utf-8-sig")
 
 
