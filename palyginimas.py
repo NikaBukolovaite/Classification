@@ -1,19 +1,3 @@
-"""Grupės palyginimas (užduoties 11 skaidrė): suvestinė lentelė, klasių rodikliai, ROC ir PR
-kreivės, CV dalių pasiskirstymas ir visų metodų bendros klaidos.
-
-Skriptas nieko nemoko ir nieko neparenka – tik skaito metodų jau išsaugotus failus:
-  rezultatai/<metodas>/test_prognozes.csv     – testo prognozės ir tikimybės (*_final.py --testas)
-  rezultatai/<metodas>/test_laikas.csv        – galutinio mokymo ir prognozavimo laikas
-  rezultatai/<metodas>/test_rodikliai.csv     – metodo paties apskaičiuoti testo rodikliai
-  rezultatai/<metodas>/cv_palyginimas.csv     – CV rezultatai (eilutė „parinkti“)
-  rezultatai/<metodas>/pasirinkti_parametrai.csv
-Patikrinama, kad visi metodai prognozavo tuos pačius 600 testo dūžių ir kad iš prognozių
-perskaičiuoti rodikliai sutampa su metodo paties išsaugotais.
-
-Metodai rikiuojami pagal CV (vidurkis − SD), ne pagal testą: testas – tik galutinis patvirtinimas.
-
-Paleidimas (kai visi metodai paleido *_final.py --testas):  python palyginimas.py
-"""
 import numpy as np
 import pandas as pd
 
@@ -22,11 +6,11 @@ from config import CLASSES, FEATURES, N_FOLDS, RESULTS_DIR
 from evaluation import (REFERENCE, TEXT, class_metrics, lt, one_vs_rest_curves, plt,
                         summary_metrics)
 
-METHODS = {"RF": "rf", "kNN": "knn", "NB": "nb"}   # rodomas pavadinimas -> rezultatų katalogas
+METHODS = {"RF": "rf", "kNN": "knn", "NB": "nb"}  
 METHOD_COLORS = {"RF": "#1b9e77", "kNN": "#d95f02", "NB": "#7570b3"}
 OUTPUT_DIR = RESULTS_DIR / "palyginimas"
 PROBA_COLUMNS = [f"P_{c}" for c in CLASSES]
-TOLERANCE = 5e-5   # metodų failuose rodikliai suapvalinti iki 4 skaitmenų
+TOLERANCE = 5e-5  
 
 
 def chosen_cv_row(folder):
@@ -54,7 +38,6 @@ def load_method(name, folder, test):
     summary = summary_metrics(y_true, y_pred)
     curves, aucs = one_vs_rest_curves(y_true, proba, CLASSES)
 
-    # Perskaičiuoti rodikliai turi sutapti su metodo paties išsaugotais
     saved = pd.read_csv(folder / "test_rodikliai.csv").iloc[0]
     for metric, value in summary.items():
         assert abs(value - saved[metric]) < TOLERANCE, \
@@ -141,7 +124,6 @@ def plot_group_curves(all_curves, all_aucs, kind, path):
 
 
 def plot_fold_scores(all_folds, path):
-    """CV makro F1 pagal dalis kiekvienam metodui (užduoties skaidrės 18–19)."""
     names = list(all_folds)
     fig, ax = plt.subplots(figsize=(1.8 + 1.6 * len(names), 4.2))
     ax.boxplot([all_folds[n] for n in names], widths=0.5, showmeans=True, showfliers=False,
