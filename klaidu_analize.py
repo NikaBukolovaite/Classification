@@ -1,12 +1,29 @@
 """Grupės klaidų analizė (tik analizė, jokio modelių perrinkimo ar permokymo).
 
 Skaito rezultatai/<metodas>/test_prognozes.csv (rf, knn, nb) ir mokymo aibės požymius.
-Rezultatai: rezultatai/klaidos/*.csv ir rezultatai/klaidos/grafikai/klaidos_rr.png.
+Rezultatai: rezultatai/klaidos/*.csv ir rezultatai/klaidos/grafikai/klaidos_pozymiai.png.
 Paleisti iš saugyklos šaknies: python klaidu_analize.py
+
+Taisyklių pagrindimas (kiekvienas pasirinkimas turi nurodytą priežastį):
+1. Tipinės reikšmės (mediana, IQR) skaičiuojamos TIK iš mokymo aibės, kad testo
+   duomenys neturėtų įtakos nei požymių pasirinkimui, nei atstumams.
+2. Atstumui naudojamas atsparus z = (x - mediana) / IQR, nes požymiuose yra
+   išskirčių (žr. LD1), o vidurkis ir SD jas per daug pabrėžtų.
+3. Artimiausia klasė = mažiausia Euklido norma iš atsparių z per turimus požymius,
+   visi požymiai vienodais svoriais. Tai tik pagalbinė žyma, ne modelis.
+4. Pavyzdžių atranka: po vieną kiekvienam painiavos tipui; pirma daugiausia
+   klaidingų metodų, tada didžiausia vidutinė neteisingos klasės tikimybė,
+   tada mažiausias id. Taisyklė visiškai determinuota.
+5. Pacientai 209 ir 203 aptariami todėl, kad turi daugiausia klaidų (skaičiai
+   spausdinami paleidus skriptą).
+6. Paveikslo požymiai: du didžiausio Kruskalo ir Voliso efekto dydžio
+   (epsilon^2 = (H - k + 1) / (n - k), k = 3) požymiai, skaičiuojami tik mokymo
+   aibėje (klasės N, A, V, trūkstamos reikšmės išmetamos kiekvienam požymiui).
 """
 import matplotlib
 import numpy as np
 import pandas as pd
+from scipy.stats import kruskal
 from sklearn.metrics import auc, average_precision_score, precision_recall_curve
 
 import evaluation  # nustato bendrą matplotlib stilių
@@ -20,6 +37,11 @@ METHODS = {"RF": "rf", "kNN": "knn", "NB": "nb"}
 OUT = RESULTS_DIR / "klaidos"
 FIG = OUT / "grafikai"
 CSV = dict(index=False, lineterminator="\n", encoding="utf-8-sig")
+LABELS = {"RR_sant_vid": "RR santykis su vidurkiu, RR_sant_vid",
+          "RR_pre": "RR prieš dūžį, RR_pre (ms)",
+          "RR_sant_post": "RR po dūžio, santykis RR_sant_post",
+          "QRS": "QRS plotis, QRS (ms)", "QTc": "QTc intervalas, QTc (ms)"}
+UNITLESS = {"RR_sant_vid", "RR_sant_post"}
 PAIRS = [("A", "N"), ("N", "V"), ("A", "V"), ("V", "A"), ("N", "A"), ("V", "N")]
 
 
@@ -198,24 +220,42 @@ def pr_auc_table(test, preds):
     return pd.DataFrame(rows)
 
 
-def plot_rr(test, typical, all3, path):
+def feature_effects(train):
+    """Kruskalo ir Voliso H bei epsilon^2 kiekvienam požymiui (tik mokymo aibė)."""
+    k = len(CLASSES)
+    rows = []
+    for f in FEATURES:
+        groups = [train.loc[train["klase"] == c, f].dropna() for c in CLASSES]
+        h = kruskal(*groups).statistic
+        n = sum(len(g) for g in groups)
+        rows.append({"pozymis": f, "H": h, "n": n, "epsilon2": (h - k + 1) / (n - k)})
+    table = pd.DataFrame(rows).sort_values("epsilon2", ascending=False).reset_index(drop=True)
+    table["rangas"] = range(1, len(table) + 1)
+    return table
+
+
+def plot_features(test, typical, all3, fx, path):
+    fx_x, fx_y = fx["pozymis"].iloc[0], fx["pozymis"].iloc[1]
     med = typical.pivot(index="klase", columns="pozymis", values="mediana")
     fig, ax = plt.subplots(figsize=(8.5, 5.4))
     for c in CLASSES:
         part = test[test["klase"] == c]
-        ax.scatter(part["RR_pre"], part["RR_sant_post"], s=14, alpha=0.55,
+        ax.scatter(part[fx_x], part[fx_y], s=14, alpha=0.55,
                    color=CLASS_COLORS[c], label=f"{c} (testas)", linewidths=0)
     bad = test.loc[all3]
     for c in CLASSES:
         part = bad[bad["klase"] == c]
-        ax.scatter(part["RR_pre"], part["RR_sant_post"], s=34, marker="x", linewidths=1.1,
+        ax.scatter(part[fx_x], part[fx_y], s=34, marker="x", linewidths=1.1,
                    color=CLASS_COLORS[c], label=f"{c} klaidingi visuose 3" if len(part) else None)
     for c in CLASSES:
-        ax.scatter(med.loc[c, "RR_pre"], med.loc[c, "RR_sant_post"], s=220, marker="o",
+        ax.scatter(med.loc[c, fx_x], med.loc[c, fx_y], s=220, marker="o",
                    color=CLASS_COLORS[c], edgecolor=evaluation.TEXT, linewidths=1.8, zorder=5,
                    label=f"{c} mokymo mediana")
-    ax.set(xlabel="RR prieš dūžį, RR_pre (ms)", ylabel="RR po dūžio, santykis RR_sant_post")
-    ax.yaxis.set_major_formatter(COMMA_TICKS)
+    ax.set(xlabel=LABELS[fx_x], ylabel=LABELS[fx_y])
+    if fx_x in UNITLESS:
+        ax.xaxis.set_major_formatter(COMMA_TICKS)
+    if fx_y in UNITLESS:
+        ax.yaxis.set_major_formatter(COMMA_TICKS)
     ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=9)
     fig.savefig(path)
     plt.close(fig)
@@ -248,7 +288,17 @@ def main():
     pr = pr_auc_table(test, preds)
     save(pr.round(4), "pr_auc_palyginimas.csv")
 
-    plot_rr(test, typical, all3, FIG / "klaidos_rr.png")
+    fx = feature_effects(train)
+    save(fx.round({"H": 1, "epsilon2": 4}), "pozymiu_efektas.csv")
+    print("Požymių efektas (mokymas):\n" + fx.round(4).to_string(index=False))
+    plot_features(test, typical, all3, fx, FIG / "klaidos_pozymiai.png")
+    print("Paveikslo požymiai (x, y):", fx["pozymis"].iloc[0], fx["pozymis"].iloc[1])
+    (FIG / "klaidos_rr.png").unlink(missing_ok=True)
+
+    per_patient = by_patient.groupby(["metodas", "pacientas"])["klaidu_sk"].sum()
+    print("kNN klaidos pagal pacientą:", per_patient["kNN"].sort_values(ascending=False).head(3).to_dict())
+    print("Klaidų pagal pacientą (kiekvienas metodas), 209 ir 203:",
+          {m: {p: int(per_patient[m][p]) for p in ("209", "203")} for m in METHODS})
 
     print("\nKlaidų skaičius:", {m: int((t["klase"] != t["prognoze"]).sum()) for m, t in preds.items()})
     print("Klaidingi visuose 3:", len(all3),
