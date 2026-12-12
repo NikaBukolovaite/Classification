@@ -43,39 +43,37 @@ def strength(r):
 
 
 def correlations(data):
-    """Visos aibės požymių koreliacijos (trūkstamos reikšmės praleidžiamos poromis).
-    Pearsono – tiesinis ryšys; Spearmano – monotoninis, atsparesnis išskirtims
+    """Visos aibės požymių Spearmano koreliacijos (trūkstamos reikšmės praleidžiamos poromis).
+    Spearmano ρ remiasi rangais, todėl nereikalauja normalumo ir yra atsparus išskirtims
     (RR_sant_post, QRS turi ilgas uodegas)."""
-    pearson = data[FEATURES].corr(method="pearson")
     spearman = data[FEATURES].corr(method="spearman")
     rows = []
     for i, a in enumerate(FEATURES):
         for b in FEATURES[i + 1:]:
             rows.append({"pozymis_1": a, "pozymis_2": b,
                          "n": int(data[[a, b]].dropna().shape[0]),
-                         "pearson_r": pearson.loc[a, b], "spearman_rho": spearman.loc[a, b],
-                         "stiprumas_pagal_pearson": strength(pearson.loc[a, b])})
+                         "spearman_rho": spearman.loc[a, b],
+                         "stiprumas": strength(spearman.loc[a, b])})
     pairs = pd.DataFrame(rows)
-    pairs = pairs.reindex(pairs["pearson_r"].abs().sort_values(ascending=False).index)
-    summary = (pairs["stiprumas_pagal_pearson"].value_counts()
+    pairs = pairs.reindex(pairs["spearman_rho"].abs().sort_values(ascending=False).index)
+    summary = (pairs["stiprumas"].value_counts()
                .reindex([label for _, label in STRENGTH], fill_value=0)
                .rename_axis("stiprumas").rename("poru_sk").reset_index())
-    return pearson, spearman, pairs.reset_index(drop=True), summary
+    return spearman, pairs.reset_index(drop=True), summary
 
 
-def plot_correlations(pearson, spearman, path):
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.2))
-    for ax, matrix, title in zip(axes, (pearson, spearman), ("Pearsono r", "Spearmano ρ")):
-        values = matrix.to_numpy()
-        ax.imshow(values, cmap="RdBu_r", vmin=-1, vmax=1)
-        ax.grid(False)
-        for i in range(len(FEATURES)):
-            for j in range(len(FEATURES)):
-                ax.text(j, i, lt(values[i, j], 2), ha="center", va="center", fontsize=8,
-                        color="white" if abs(values[i, j]) > 0.6 else TEXT)
-        ax.set_xticks(range(len(FEATURES)), FEATURES, rotation=45, ha="right", fontsize=8)
-        ax.set_yticks(range(len(FEATURES)), FEATURES, fontsize=8)
-        ax.set_title(f"{title} (visa aibė)", fontsize=10)
+def plot_correlations(spearman, path):
+    fig, ax = plt.subplots(figsize=(5.2, 4.4))
+    values = spearman.to_numpy()
+    ax.imshow(values, cmap="RdBu_r", vmin=-1, vmax=1)
+    ax.grid(False)
+    for i in range(len(FEATURES)):
+        for j in range(len(FEATURES)):
+            ax.text(j, i, lt(values[i, j], 2), ha="center", va="center", fontsize=8,
+                    color="white" if abs(values[i, j]) > 0.6 else TEXT)
+    ax.set_xticks(range(len(FEATURES)), FEATURES, rotation=45, ha="right", fontsize=8)
+    ax.set_yticks(range(len(FEATURES)), FEATURES, fontsize=8)
+    ax.set_title("Spearmano ρ (visa aibė)", fontsize=10)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -137,23 +135,22 @@ def main():
                          .rename("ekstremaliu_duziu").reset_index()
                          .sort_values("ekstremaliu_duziu", ascending=False))
 
-    pearson, spearman, pairs, strength_summary = correlations(data)
+    spearman, pairs, strength_summary = correlations(data)
 
     save(stats.round(4), "aprasomoji_statistika.csv")
-    pearson.round(4).rename_axis("pozymis").reset_index().pipe(save, "koreliacijos_pearson.csv")
     spearman.round(4).rename_axis("pozymis").reset_index().pipe(save, "koreliacijos_spearman.csv")
     save(pairs.round(4), "koreliacijos_poros.csv")
     save(strength_summary, "koreliacijos_santrauka.csv")
-    plot_correlations(pearson, spearman, OUTPUT_DIR / "koreliacijos.png")
+    plot_correlations(spearman, OUTPUT_DIR / "koreliacijos.png")
     save(outliers, "isskirtys.csv")
     save(extreme_by_record, "ekstremalios_pagal_irasus.csv")
 
     print(f"Dūžių: {len(data)}, klasės: {CLASSES}")
     print("\nAprašomoji statistika:")
     print(stats.round(3).to_string(index=False))
-    print("\nKoreliacijos (visa aibė), stipriausios poros pirmos:")
+    print("\nSpearmano koreliacijos (visa aibė), stipriausios poros pirmos:")
     print(pairs.round(3).to_string(index=False))
-    print("\nKoreliacijos stiprumo santrauka (pagal |Pearsono r|):")
+    print("\nKoreliacijos stiprumo santrauka (pagal |Spearmano ρ|):")
     print(strength_summary.to_string(index=False))
     print("\nIšskirtys (vidutinės – tarp 1,5 ir 3 IQR, ekstremalios – už 3 IQR):")
     print(outliers.to_string(index=False))

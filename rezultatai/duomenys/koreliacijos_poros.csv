@@ -1,11 +1,11 @@
-﻿pozymis_1,pozymis_2,n,pearson_r,spearman_rho,stiprumas_pagal_pearson
-RR_sant_vid,RR_sant_post,2998,0.7077,0.6913,stipri
-RR_sant_post,QTc,2855,-0.5628,-0.5694,vidutine
-RR_sant_vid,RR_pre,2999,0.5232,0.4866,vidutine
-RR_sant_vid,QTc,2854,-0.4829,-0.4854,vidutine
-QRS,QTc,2855,0.4762,0.472,vidutine
-RR_pre,RR_sant_post,2999,0.4615,0.4524,vidutine
-RR_pre,QTc,2855,-0.3648,-0.3941,silpna
-RR_sant_post,QRS,2968,-0.2742,-0.3049,silpna
-RR_sant_vid,QRS,2967,-0.2455,-0.2558,silpna
-RR_pre,QRS,2968,-0.2156,-0.1983,silpna
+﻿pozymis_1,pozymis_2,n,spearman_rho,stiprumas
+RR_sant_vid,RR_sant_post,2998,0.6913,stipri
+RR_sant_post,QTc,2855,-0.5694,vidutine
+RR_sant_vid,RR_pre,2999,0.4866,vidutine
+RR_sant_vid,QTc,2854,-0.4854,vidutine
+QRS,QTc,2855,0.472,vidutine
+RR_pre,RR_sant_post,2999,0.4524,vidutine
+RR_pre,QTc,2855,-0.3941,silpna
+RR_sant_post,QRS,2968,-0.3049,silpna
+RR_sant_vid,QRS,2967,-0.2558,silpna
+RR_pre,QRS,2968,-0.1983,labai silpna
