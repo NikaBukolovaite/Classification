@@ -87,6 +87,27 @@ def sample_composition(data):
     return pd.DataFrame(rows)
 
 
+def fold_composition(data):
+    """Klasių dūžiai kiekvienoje CV dalyje (mokymo imtis) ir testavimo imtyje.
+    Daugiausia A dūžių turintis pacientas rodo, kodėl A pasiskirsto netolygiai."""
+    rows = []
+    parts = [(f"CV dalis {k}", data[(data["imtis"] == "mokymo") & (data["cv_dalis"] == k)])
+             for k in sorted(data.loc[data["imtis"] == "mokymo", "cv_dalis"].unique())]
+    parts += [("mokymo viso", data[data["imtis"] == "mokymo"]),
+              ("testavimo", data[data["imtis"] == "testavimo"])]
+    for name, part in parts:
+        counts = part[CLASS_COLUMN].value_counts().reindex(CLASSES, fill_value=0)
+        a_top = part.loc[part[CLASS_COLUMN] == "A", "pacientas"].value_counts()
+        rows.append({"dalis": name, **{f"{c}_duziu": int(counts[c]) for c in CLASSES},
+                     "viso_duziu": len(part),
+                     **{f"{c}_proc": counts[c] / len(part) * 100 for c in CLASSES},
+                     "pacientu": part["pacientas"].nunique(),
+                     "daugiausia_A_pacientas": a_top.index[0] if len(a_top) else "",
+                     "jo_A_duziu": int(a_top.iloc[0]) if len(a_top) else 0,
+                     "pacientai": ", ".join(sorted(part["pacientas"].unique()))})
+    return pd.DataFrame(rows)
+
+
 def main():
     check_versions()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -99,6 +120,9 @@ def main():
     missing_by_class = (any_missing.groupby(data[CLASS_COLUMN]).sum().reindex(CLASSES)
                         .rename_axis("klase").reset_index(name="duziu_su_trukstama"))
     composition = sample_composition(data)
+    folds = fold_composition(data)
+    assert folds.loc[folds["dalis"].str.startswith("CV"), "viso_duziu"].sum() == \
+        int((data["imtis"] == "mokymo").sum())
     by_patient = beats_by_patient(data)
     combinations = patient_class_combinations(by_patient)
     assert by_patient["viso_duziu"].sum() == len(data)
@@ -137,6 +161,7 @@ def main():
     save(missing, "trukstamos_reiksmes.csv")
     save(missing_by_class, "trukstamos_pagal_klases.csv")
     save(composition, "imciu_sudetis.csv")
+    save(folds.round(1), "cv_daliu_sudetis.csv")
     save(by_patient, "pacientai_klases.csv")
     save(combinations, "pacientu_klasiu_deriniai.csv")
     save(rr_errors.round(3), "rr_vid_klaidos.csv")
@@ -152,6 +177,8 @@ def main():
     print(rr_errors.round(3).to_string(index=False))
     print("\nImčių sudėtis:")
     print(composition.to_string(index=False))
+    print("\nKlasės CV dalyse:")
+    print(folds.drop(columns="pacientai").round(1).to_string(index=False))
     print("\nPacientai ir jų dūžiai pagal klases:")
     print(by_patient.to_string(index=False))
     print("\nPacientų klasių deriniai:")
