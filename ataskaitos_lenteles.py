@@ -142,6 +142,14 @@ def rhythms(written):
     write("ritmai_klaidos.tex", tabular("llrrrrr", header, rows), written)
 
 
+def feature_effect(written):
+    t = read(RESULTS_DIR / "klaidos" / "pozymiu_efektas.csv")
+    header = ["Požymis", "$H$", "$n$", r"$\varepsilon^2$", "Rangas"]
+    rows = [[tt(r["pozymis"]), num(r["H"], 1), whole(r["n"]), num(r["epsilon2"]), whole(r["rangas"])]
+            for _, r in t.iterrows()]
+    write("pozymiu_efektas.tex", tabular("lrrrr", header, rows), written)
+
+
 def check(names):
     ok = True
     for name in names:
@@ -172,6 +180,7 @@ def main():
     examples(written)
     patient_209(written)
     rhythms(written)
+    feature_effect(written)
     print(f"Paieškos derinių iš viso: {total}")
     print("Sukurti failai:")
     for name in written:
