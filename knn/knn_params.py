@@ -6,7 +6,7 @@ from knn_common import (BEYOND_K, CHOSEN_FILE, DEFAULT, FIGURES_DIR, OUTPUT_DIR,
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import cross_val_score, cross_validate
 
 from common import (check_versions, fold_scores, grid_search, scaler_name, shuffled_training,
                     train_test_data, xy)
@@ -68,9 +68,26 @@ def beyond_grid(chosen, X, y, folds):
     return beyond
 
 
-def plot_k(table, chosen, path):
-    """CV makro F1 priklausomybė nuo k kiekvienam normavimui, kai svoriai ir atstumas
-    yra parinktieji. Parinktam normavimui rodoma ±SD juosta (SD tarp 5 CV dalių)."""
+def training_curve(chosen, X, y, folds):
+    """Mokymo ir validavimo dalių makro F1 kiekvienam tinklelio k su parinktu
+    normavimu, svoriais ir p (tos pačios CV dalys ir ta pati grandinė)."""
+    rows = []
+    for k in PARAM_GRID["knn__n_neighbors"]:
+        pipeline = make_pipeline(chosen["normavimas"], k, chosen["svoriai"], int(chosen["p"]))
+        scores = cross_validate(pipeline, X, y, cv=folds, scoring=PRIMARY_METRIC,
+                                return_train_score=True, n_jobs=-1)
+        rows.append({"k": k,
+                     "mokymo_vid": scores["train_score"].mean(),
+                     "mokymo_SD": scores["train_score"].std(ddof=1),
+                     "validavimo_vid": scores["test_score"].mean(),
+                     "validavimo_SD": scores["test_score"].std(ddof=1)})
+    return pd.DataFrame(rows)
+
+
+def plot_k(table, chosen, curve, path):
+    """Makro F1 priklausomybė nuo k kiekvienam normavimui, kai svoriai ir atstumas
+    yra parinktieji. Parinktam normavimui rodomos ±SD juostos (SD tarp 5 CV dalių)
+    ir, jei curve nėra None, mokymo dalių kreivė."""
     same = table[(table["svoriai"] == chosen["svoriai"]) & (table["p"] == chosen["p"])]
     fig, ax = plt.subplots(figsize=(7.6, 4.2))
     others = iter(OTHER_COLORS)
@@ -79,17 +96,27 @@ def plot_k(table, chosen, path):
         if name == chosen["normavimas"]:
             ax.fill_between(line["k"], line["makro_F1_vid"] - line["makro_F1_SD"],
                             line["makro_F1_vid"] + line["makro_F1_SD"],
-                            color=CHOSEN_COLOR, alpha=0.15, lw=0, label=f"{name} ± SD")
-            ax.plot(line["k"], line["makro_F1_vid"], lw=2, color=CHOSEN_COLOR, label=name)
+                            color=CHOSEN_COLOR, alpha=0.15, lw=0,
+                            label=f"{name}, validavimo dalys ± SD")
+            ax.plot(line["k"], line["makro_F1_vid"], lw=2, color=CHOSEN_COLOR,
+                    label=f"{name}, validavimo dalys")
+            if curve is not None:
+                ax.fill_between(curve["k"], curve["mokymo_vid"] - curve["mokymo_SD"],
+                                curve["mokymo_vid"] + curve["mokymo_SD"],
+                                color=CHOSEN_COLOR, alpha=0.15, lw=0,
+                                label=f"{name}, mokymo dalys ± SD")
+                ax.plot(curve["k"], curve["mokymo_vid"], lw=2, ls="--", color=CHOSEN_COLOR,
+                        label=f"{name}, mokymo dalys")
         else:
-            ax.plot(line["k"], line["makro_F1_vid"], lw=1.4, color=next(others), label=name)
+            ax.plot(line["k"], line["makro_F1_vid"], lw=1.4, color=next(others),
+                    label=f"{name}, validavimo dalys")
 
     ax.axvline(chosen["k"], color=REFERENCE, ls="--", lw=1)
     ax.annotate(f"parinktas k = {chosen['k']}", (chosen["k"], 1), xycoords=("data", "axes fraction"),
                 xytext=(-4, -4), textcoords="offset points", ha="right", va="top",
                 color=TEXT_SECONDARY, fontsize=9)
 
-    ax.set(xlabel="Kaimynų skaičius k", ylabel="CV makro F1 (vidurkis)")
+    ax.set(xlabel="Kaimynų skaičius k", ylabel="Makro F1 (5 CV dalių vidurkis)")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: lt(v, 2)))
     ax.legend(title="Normavimas", fontsize=9, title_fontsize=9,
               loc="center left", bbox_to_anchor=(1.01, 0.5))
@@ -132,7 +159,16 @@ def main():
     save(by_scaler, "cv_normavimai.csv")
     save(beyond, "k_uz_tinklelio.csv")
     chosen[PARAMS].to_frame().T.to_csv(CHOSEN_FILE, index=False, lineterminator="\n")
-    plot_k(table, chosen, FIGURES_DIR / "k_itaka.png")
+    curve = None
+    if chosen["svoriai"] == "uniform":
+        curve = training_curve(chosen, X, y, folds)
+        grid_line = table[(table["normavimas"] == chosen["normavimas"])
+                          & (table["svoriai"] == chosen["svoriai"])
+                          & (table["p"] == chosen["p"])].sort_values("k")
+        assert np.abs(curve["validavimo_vid"].to_numpy()
+                      - grid_line["makro_F1_vid"].to_numpy()).max() < 1e-9
+        save(curve, "k_mokymo_kreive.csv")
+    plot_k(table, chosen, curve, FIGURES_DIR / "k_itaka.png")
 
     print("\nCV makro F1 (vidurkis ± SD):")
     print(f"  numatytieji:             {describe(default)}")
@@ -147,6 +183,16 @@ def main():
     print(f"\nUž tinklelio ribų (k = {BEYOND_K[0]}–{BEYOND_K[-1]}) didžiausias vid. − SD: "
           f"{lt(beyond['makro_F1_vid_minus_SD'].max())} "
           f"(parinkto {lt(chosen['makro_F1_vid_minus_SD'])})")
+
+    if curve is None:
+        print("\nMokymo kreivė praleista: su atstuminiais (distance) svoriais mokymo įvertis "
+              "visada 1, nes kiekvienas dūžis yra savo paties kaimynas 0 atstumu.")
+    else:
+        print("\nMokymo − validavimo makro F1 skirtumas:")
+        for k in (curve["k"].iloc[0], chosen["k"], curve["k"].iloc[-1]):
+            row = curve[curve["k"] == k].iloc[0]
+            print(f"  k = {k}: {lt(row['mokymo_vid'], 4)} − {lt(row['validavimo_vid'], 4)} = "
+                  f"{lt(row['mokymo_vid'] - row['validavimo_vid'], 4)}")
 
     X_shuffled, y_shuffled, _ = shuffled_training()
     shuffled_search = grid_search(make_pipeline(), PARAM_GRID, X_shuffled, y_shuffled, folds)
