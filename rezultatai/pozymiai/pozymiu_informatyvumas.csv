@@ -1,0 +1,6 @@
+﻿pozymis,n,info_nauda,slenkstis_info,naudos_santykis,gini_sumazejimas,slenkstis_gini,epsilon2,rangas_info_nauda,rangas_naudos_santykis,rangas_gini_sumazejimas,rangas_epsilon2
+RR_sant_vid,2392,0.4857,0.931,0.5067,0.2045,0.931,0.5012,1,1,1,1
+RR_pre,2393,0.3297,626.3889,0.3327,0.1383,626.3889,0.3639,3,3,3,2
+RR_sant_post,2392,0.3605,0.8357,0.3703,0.1443,0.8357,0.3107,2,2,2,3
+QRS,2367,0.1815,101.3889,0.1822,0.0787,101.3889,0.2517,4,4,4,4
+QTc,2322,0.1413,543.9406,0.1476,0.0653,467.2649,0.2157,5,5,5,5

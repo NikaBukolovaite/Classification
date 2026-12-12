@@ -1,0 +1,6 @@
+﻿pozymis,rangas_info_nauda,rangas_naudos_santykis,rangas_gini_sumazejimas,rangas_epsilon2,rangas_RF,rangas_kNN,rangas_NB
+RR_sant_vid,1,1,1,1,1,2,2
+QRS,4,4,4,4,2,1,1
+RR_pre,3,3,3,2,3,3,3
+QTc,5,5,5,5,4,4,4
+RR_sant_post,2,2,2,3,5,5,5

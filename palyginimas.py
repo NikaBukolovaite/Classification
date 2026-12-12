@@ -3,8 +3,8 @@ import pandas as pd
 
 from common import train_test_data
 from config import CLASSES, FEATURES, N_FOLDS, RESULTS_DIR
-from evaluation import (REFERENCE, TEXT, class_metrics, lt, one_vs_rest_curves, plt,
-                        summary_metrics)
+from evaluation import (REFERENCE, TEXT, class_metrics, confusion_table, lt,
+                        one_vs_rest_curves, plt, summary_metrics)
 
 METHODS = {"RF": "rf", "kNN": "knn", "NB": "nb"}  
 METHOD_COLORS = {"RF": "#1b9e77", "kNN": "#d95f02", "NB": "#7570b3"}
@@ -141,6 +141,35 @@ def plot_fold_scores(all_folds, path):
     plt.close(fig)
 
 
+def plot_group_confusion(all_predictions, path):
+    """Visų metodų klaidų matricos greta, viena spalvų skalė; langelyje skaičius ir dalis eilutėje."""
+    names = list(all_predictions)
+    tables = {n: confusion_table(p["klase"], p["prognoze"]) for n, p in all_predictions.items()}
+    vmax = max(t.to_numpy().max() for t in tables.values())
+    fig, axes = plt.subplots(1, len(names), figsize=(3.6 * len(names), 3.7))
+    for ax, name in zip(np.atleast_1d(axes), names):
+        values = tables[name].to_numpy()
+        shares = values / values.sum(axis=1, keepdims=True)
+        ax.imshow(values, cmap="Blues", vmin=0, vmax=vmax)
+        ax.grid(False)
+        for i in range(values.shape[0]):
+            for j in range(values.shape[1]):
+                dark = values[i, j] > vmax * 0.55
+                ax.text(j, i, f"{values[i, j]}\n({lt(shares[i, j] * 100, 0)} %)", ha="center",
+                        va="center", color="white" if dark else TEXT, fontsize=9)
+        ax.set_xticks(range(len(CLASSES)), CLASSES)
+        ax.set_yticks(range(len(CLASSES)), CLASSES)
+        errors = int(values.sum() - np.trace(values))
+        ax.set(xlabel="Prognozuota klasė", title=f"{name}: {errors} klaidos")
+        ax.title.set_fontsize(10)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+    np.atleast_1d(axes)[0].set_ylabel("Tikra klasė")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     _, test, _ = train_test_data()
@@ -174,6 +203,7 @@ def main():
     plot_group_curves(all_curves, all_aucs, "ROC", OUTPUT_DIR / "roc_kreives.png")
     plot_group_curves(all_curves, all_aucs, "PR", OUTPUT_DIR / "pr_kreives.png")
     plot_fold_scores(all_folds, OUTPUT_DIR / "cv_dalys.png")
+    plot_group_confusion(all_predictions, OUTPUT_DIR / "klaidu_matricos.png")
 
     print(f"Palyginti metodai: {', '.join(all_predictions)} (testo dūžių: {len(test)})")
     columns = ["klasifikatorius", "CV_makro_F1_vid", "CV_makro_F1_SD", "CV_makro_F1_vid_minus_SD",
