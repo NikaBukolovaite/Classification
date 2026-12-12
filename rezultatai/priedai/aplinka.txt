@@ -1,9 +1,0 @@
-Python: 3.12.7 (reikalinga 3.12, sutampa)
-Interpretatorius: C:\venvs\klasterizavimas\Scripts\python.exe
-
-Paketas | įdiegta | requirements.txt | palyginimas
-numpy | 1.26.4 | 1.26.4 | lygu
-pandas | 2.3.3 | 2.3.3 | lygu
-scikit-learn | 1.6.1 | 1.6.1 | lygu
-scipy | 1.17.1 | 1.17.1 | lygu
-matplotlib | 3.11.2 | 3.11.2 | lygu
