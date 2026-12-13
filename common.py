@@ -13,13 +13,12 @@ from config import (CLASS_COLUMN, CLASSES, DROPPED_CLASSES, EXPECTED_OBJECTS, EX
                     RR_VID_ERROR_MS, SAME_PATIENT, SPLIT_FILE)
 
 SCALERS = {
-    "atsparusis": RobustScaler,      # Mediana ir IQR
-    "standartinis": StandardScaler,  # Vidurkis ir SD
-    "min-max": MinMaxScaler,         # į [0, 1]
+    "atsparusis": RobustScaler,      
+    "standartinis": StandardScaler, 
+    "min-max": MinMaxScaler,        
     "be normavimo": None,
 }
 
-# Atranka pagal makro F1, skaičiuojami abu matai
 SCORING = {PRIMARY_METRIC: "f1_macro", "subalansuotas_tikslumas": "balanced_accuracy"}
 
 
@@ -63,9 +62,9 @@ def patient_of(records):
 
 def load_data():
     data = pd.read_csv(INPUT_FILE)
-    data.insert(0, "id", range(len(data)))  # ID – eilutės numeris pradiniame faile
+    data.insert(0, "id", range(len(data)))  
 
-    # Paliekamos tik N, A, V klasės (L ir R pašalinamos)
+    # Paliekamos tik N, A, V klasės
     data = data[~data[CLASS_COLUMN].isin(DROPPED_CLASSES)]
     assert set(data[CLASS_COLUMN]) == set(CLASSES), f"Klasės: {sorted(set(data[CLASS_COLUMN]))}"
     assert len(data) == EXPECTED_OBJECTS, f"Tikėtasi {EXPECTED_OBJECTS}, gauta {len(data)}"
@@ -117,7 +116,6 @@ def make_preprocessor(scaler="atsparusis"):
 
 
 def mean_minus_sd(cv_results):
-    # Atranka pagal makro F1 įvertinant kintamumą: didžiausias (vidurkis − SD)
     scores = fold_scores(cv_results)
     return int(np.argmax(scores.mean(axis=1) - scores.std(axis=1, ddof=1)))
 
