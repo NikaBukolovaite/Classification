@@ -75,7 +75,7 @@ def plot_by_true_class(P, y_true, y_pred, wrong, axis_labels, note, path):
             if rows.any():
                 ax.scatter(P[rows, 0], P[rows, 1], s=30, color=CLASS_COLORS[p],
                            edgecolors=ERROR_COLOR, linewidths=0.6)
-                parts.append(f"→ {p}: {rows.sum()}")
+                parts.append(f"FP {p}: {rows.sum()}")
         ax.set_title(f"Tikroji klasė {c}: {(own & wrong).sum()} klaidos ({', '.join(parts)})",
                      fontsize=11)
         ax.set_xlabel(axis_labels[0])
