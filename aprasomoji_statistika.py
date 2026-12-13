@@ -1,6 +1,3 @@
-# Aprašomoji statistika ir išskirtys pagal klases ataskaitos 2 skyriui.
-# Skaičiuojama visai sutvarkytai aibei prieš dalijimą: tai tik duomenų aprašas,
-# modeliams ir jų parametrams šie skaičiai nenaudojami.
 import numpy as np
 import pandas as pd
 
@@ -10,11 +7,10 @@ from evaluation import TEXT, lt, plt
 
 OUTPUT_DIR = RESULTS_DIR / "duomenys"
 
-MILD = 1.5      # vidutinės išskirtys: už Q1 − 1,5·IQR arba Q3 + 1,5·IQR
-EXTREME = 3.0   # ekstremalios išskirtys: už Q1 − 3·IQR arba Q3 + 3·IQR
+MILD = 1.5 #vidutines isskirtus      
+EXTREME = 3.0  #ekstemialiso isskurtys
 ALL_CLASSES = "visos"
 
-# Koreliacijos stiprumas pagal |r| (Evans, 1996)
 STRENGTH = [(0.2, "labai silpna"), (0.4, "silpna"), (0.6, "vidutine"), (0.8, "stipri"),
             (np.inf, "labai stipri")]
 
@@ -24,7 +20,6 @@ def save(table, name):
 
 
 def describe(data):
-    """Kiekvienam požymiui: visa aibė (klase = „visos“) ir kiekviena klasė atskirai."""
     rows = []
     for feature in FEATURES:
         for c in [ALL_CLASSES] + CLASSES:
@@ -43,9 +38,6 @@ def strength(r):
 
 
 def correlations(data):
-    """Visos aibės požymių Spearmano koreliacijos (trūkstamos reikšmės praleidžiamos poromis).
-    Spearmano ρ remiasi rangais, todėl nereikalauja normalumo ir yra atsparus išskirtims
-    (RR_sant_post, QRS turi ilgas uodegas)."""
     spearman = data[FEATURES].corr(method="spearman")
     rows = []
     for i, a in enumerate(FEATURES):
@@ -80,7 +72,6 @@ def plot_correlations(spearman, path):
 
 
 def outlier_flags(data, k):
-    """Ribos skaičiuojamos kiekvienai klasei ir požymiui atskirai, kaip LD1–LD3."""
     flags = pd.DataFrame(False, index=data.index, columns=FEATURES)
     for c in CLASSES:
         rows = data[CLASS_COLUMN] == c
@@ -96,7 +87,6 @@ def outlier_flags(data, k):
 def outlier_table(data):
     mild_flags = outlier_flags(data, MILD)
     extreme_flags = outlier_flags(data, EXTREME)
-    # Vidutinė išskirtis: už 1,5·IQR ribų, bet ne už 3·IQR ribų
     only_mild = mild_flags & ~extreme_flags
     rows = []
     for feature in FEATURES:
@@ -109,7 +99,6 @@ def outlier_table(data):
         row["viso_ekstremalios"] = int(extreme_flags[feature].sum())
         rows.append(row)
 
-    # Dūžiai, turintys bent vieną išskirtį (dūžis skaičiuojamas pagal griežčiausią tipą)
     any_extreme = extreme_flags.any(axis=1)
     any_mild = mild_flags.any(axis=1) & ~any_extreme
     row = {"pozymis": "duziu su isskirtimi"}
@@ -126,7 +115,7 @@ def outlier_table(data):
 def main():
     check_versions()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    data = load_data()  # RR_vid klaidos jau pažymėtos kaip trūkstamos
+    data = load_data()  
     data = data[data[CLASS_COLUMN].isin(CLASSES)].reset_index(drop=True)
 
     stats = describe(data)
