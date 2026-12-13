@@ -1,4 +1,3 @@
-# Patikrinkite padalijimą prieš darbą.
 import pandas as pd
 
 from common import check_versions, load_split
@@ -7,11 +6,10 @@ from config import CLASS_COLUMN, CLASSES, EXPECTED_OBJECTS, EXPECTED_TEST_COUNTS
 
 def main():
     check_versions()
-    data = load_split()  # Sutikrina duomenis ir padalijimą
+    data = load_split()  
     assert len(data) == EXPECTED_OBJECTS, f"Eilučių: {len(data)}"
 
     assert set(data["imtis"]) <= {"mokymo", "testavimo", "atmesta"}, "Netinkamos imčių reikšmės"
-    # Atmesti dūžiai priklauso testo pacientams: pacientas yra arba tik mokymo, arba tik testo pusėje
     side = data["imtis"].replace({"atmesta": "testavimo"})
     places = data.assign(puse=side).groupby("pacientas")[["puse", "cv_dalis"]].nunique()
     assert (places == 1).all().all(), "Kai kurie pacientai yra keliose imtyse ar dalyse"
@@ -25,7 +23,6 @@ def main():
 
     test_counts = test[CLASS_COLUMN].value_counts().reindex(CLASSES, fill_value=0)
     assert test_counts.to_dict() == EXPECTED_TEST_COUNTS, f"Testo klasės: {test_counts.to_dict()}"
-    # Testo klasių santykis turi sutapti su visos aibės santykiu
     full_share = data[CLASS_COLUMN].value_counts(normalize=True).reindex(CLASSES)
     test_share = test_counts / len(test)
     assert (test_share - full_share).abs().max() < 1e-9, f"Testo santykis {test_share.round(4).to_dict()}"
